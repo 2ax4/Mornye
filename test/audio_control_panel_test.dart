@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -85,6 +85,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the material panel keeps its captured colors', (tester) async {
+    const background = Color(0xff1f1f1f);
+    const foreground = Color(0xffffffff);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: AudioControlPanel(
+              foreground: foreground,
+              background: background,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final materials = tester.widgetList<Material>(
+      find.descendant(
+        of: find.byType(AudioControlPanel),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(materials.any((material) => material.color == background), isTrue);
+
+    final volumeIcon = tester.widget<Icon>(
+      find.byIcon(Icons.volume_up_rounded),
+    );
+    expect(volumeIcon.color, foreground);
+  });
+
   testWidgets('dragging the speed slider reaches x0.92', (tester) async {
     enablePitchRows();
     await tester.pumpWidget(panel());
@@ -128,7 +163,7 @@ void main() {
       find.byType(MornyePlayerSlider),
     );
     slider.onChangeStart!(0.3);
-    slider.onChanged!(0.42);
+    slider.onChanged(0.42);
     // One pump builds the bubble portal, the next paints its overlay child.
     await tester.pump();
     await tester.pump();
@@ -170,7 +205,7 @@ void main() {
 
     Future<double> bubbleCenter(double value) async {
       slider.onChangeStart!(value);
-      slider.onChanged!(value);
+      slider.onChanged(value);
       // One pump builds the bubble portal, the next paints its overlay.
       await tester.pump();
       await tester.pump();

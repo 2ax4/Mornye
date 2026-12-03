@@ -1067,6 +1067,8 @@ class _MaterialAudioPanelAnchorState
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return MenuAnchor(
       controller: _menu,
       consumeOutsideTap: true,
@@ -1089,16 +1091,17 @@ class _MaterialAudioPanelAnchorState
           // foreground is the same onSurface the bar draws everything
           // else with.
           child: Theme(
-            data: Theme.of(context),
+            data: theme,
             child: AudioControlPanel(
               width: 320,
-              foreground: Theme.of(context).colorScheme.onSurface,
+              foreground: colors.onSurface,
+              background: colors.surfaceContainerHigh,
             ),
           ),
         ),
       ],
       child: PlayerVolumeControl(
-        foreground: Theme.of(context).colorScheme.onSurface,
+        foreground: colors.onSurface,
         onSpeakerTap: () => _menu.isOpen ? _menu.close() : _menu.open(),
       ),
     );

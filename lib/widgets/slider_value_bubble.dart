@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A bubble that names the value a slider is being dragged to, pinned above
 /// the thumb it follows.

@@ -1,13 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/system_volume_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/desktop/desktop_volume_scroll.dart';
 import 'package:mornye/widgets/mornye_player_slider.dart';
@@ -27,7 +26,7 @@ class PlayerVolumeControl extends ConsumerStatefulWidget {
     this.onSpeakerTap,
   });
 
-  /// Mornye only: the tint of the slider and glyphs over the player artwork.
+  /// The tint of the slider and glyphs over the player artwork or bar.
   final Color foreground;
 
   /// Called when the trailing tune glyph is tapped, opening the audio
@@ -199,7 +198,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
     double value, {
     required bool enabled,
   }) {
-    final colors = Theme.of(context).colorScheme;
+    final iconColor = widget.foreground;
     void release() {
       if (!_dragging) return;
       _dragging = false;
@@ -216,17 +215,14 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
           onTap: enabled ? () => _toggleMute(value) : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: AppIcon(
+            child: Icon(
               value <= 0
                   ? Icons.volume_off_rounded
                   : value < 0.5
                   ? Icons.volume_down_rounded
                   : Icons.volume_up_rounded,
               size: 22,
-              // onSurface, like the bar's other icon buttons: onSurfaceVariant
-              // reads as a dimmer second class next to them, most of all on
-              // the artwork scheme the Material player bar carries.
-              color: colors.onSurface,
+              color: iconColor,
             ),
           ),
         ),
@@ -277,7 +273,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
               message: context.l10n.audioControlTitle,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                child: AppIcon(Icons.tune, size: 22, color: colors.onSurface),
+                child: Icon(Icons.tune_rounded, size: 22, color: iconColor),
               ),
             ),
           ),

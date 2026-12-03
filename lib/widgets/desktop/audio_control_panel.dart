@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/media_kit_playback_deck.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -52,12 +52,24 @@ double sliderPositionForTempo(double tempo) =>
 /// and [playbackTempo]. Mornye draws the content over the host's glass panel;
 /// Material paints its own surface.
 class AudioControlPanel extends StatefulWidget {
-  const AudioControlPanel({super.key, this.width = 320, this.foreground});
+  const AudioControlPanel({
+    super.key,
+    this.width = 320,
+    this.foreground,
+    this.background,
+  });
 
   final double width;
 
-  /// Mornye only: the tint of the volume slider and glyphs.
+  /// The tint of the volume slider and glyphs.
   final Color? foreground;
+
+  /// Material only: the surface painted behind the controls.
+  ///
+  /// The player-bar popover is rendered in an overlay, so its surface must be
+  /// captured with its foreground instead of resolved independently in the
+  /// overlay theme.
+  final Color? background;
 
   @override
   State<AudioControlPanel> createState() => _AudioControlPanelState();
@@ -129,7 +141,9 @@ class _AudioControlPanelState extends State<AudioControlPanel> {
     );
     if (!mornye) {
       content = Material(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+        color:
+            widget.background ??
+            Theme.of(context).colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(14),
         // Unclipped, so the volume slider's value bubble can rise over the
         // panel's top edge instead of being cut in half by the rounded
