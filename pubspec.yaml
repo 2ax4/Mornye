@@ -138,6 +138,9 @@ dependency_overrides:
   # Upstream bundles x64 only; keep native playback on Windows ARM64.
   media_kit_libs_windows_audio:
     path: third_party/media_kit_libs_windows_audio
+  # Disable mpv's embedded Lua overlays before initialization on Linux.
+  media_kit:
+    path: third_party/media_kit
 
 hooks:
   user_defines:

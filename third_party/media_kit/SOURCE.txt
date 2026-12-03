@@ -1,0 +1,7 @@
+Package: media_kit 1.2.6 (MIT)
+https://pub.dev/packages/media_kit/versions/1.2.6
+https://github.com/media-kit/media-kit
+
+The Dart sources under lib/ are copied from the pub.dev package archive.
+The upstream MIT license is retained in LICENSE.
+See MORNYE_PATCHES.md for Mornye's local changes.
