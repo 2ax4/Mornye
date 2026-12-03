@@ -11,13 +11,12 @@
 # Output: build/ffmpeg/<os>-<arch>/ffmpeg[.exe], ffprobe[.exe], LICENSE.txt
 # and SOURCE.txt (where the build came from, for the LGPL source offer).
 #
-# Sources:
 #   Linux, Windows: BtbN/FFmpeg-Builds static "lgpl" variants (no GPL or
 #     nonfree parts; includes libmp3lame, libopus, libsoxr and TLS). The
 #     archive is checked against the checksums.sha256 file of the same
-#     release. MORNYE_FFMPEG_BTBN_TAG (default: latest) selects the release
-#     and MORNYE_FFMPEG_BTBN_ASSET overrides the archive name, which a dated
-#     autobuild tag needs.
+#     release. MORNYE_FFMPEG_BTBN_TAG (default: latest) selects the release.
+#     The highest numbered stable LGPL archive in that release is used;
+#     MORNYE_FFMPEG_BTBN_ASSET overrides the archive name when needed.
 #   macOS: built from source (FFmpeg, LAME, Opus, SoX Resampler) with pinned
 #     SHA-256 sums. No known prebuilt macOS FFmpeg is LGPL. Needs the Xcode
 #     command line tools, cmake and pkg-config. The FFmpeg configure line is
@@ -60,7 +59,6 @@ SOXR_SHA256="b111c15fdc8c029989330ff559184198c161100a59312f5dc19ddeb9b5a15889"
 # Build tool for FFmpeg's x86 assembly; not shipped.
 NASM_VERSION="3.02"
 NASM_SHA256="87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d"
-BTBN_BRANCH="9.0"
 BTBN_TAG="${MORNYE_FFMPEG_BTBN_TAG:-latest}"
 MACOS_MIN_VERSION="12.0"
 
@@ -143,19 +141,41 @@ verify() {
 }
 
 fetch_btbn() {
-  local platform asset ext base checksum
+  local platform asset ext base checksum asset_override source_branch
   case "$TARGET" in
     linux-x64) platform=linux64 ext=tar.xz ;;
     linux-arm64) platform=linuxarm64 ext=tar.xz ;;
     windows-x64) platform=win64 ext=zip ;;
     windows-arm64) platform=winarm64 ext=zip ;;
   esac
-  asset="${MORNYE_FFMPEG_BTBN_ASSET:-ffmpeg-n$BTBN_BRANCH-latest-$platform-lgpl-$BTBN_BRANCH.$ext}"
+  asset_override="${MORNYE_FFMPEG_BTBN_ASSET:-}"
   base="https://github.com/BtbN/FFmpeg-Builds/releases/download/$BTBN_TAG"
 
   # "latest" moves; always fetch the checksums that match the archive.
-  rm -f "$WORK_DIR/$asset" "$WORK_DIR/checksums.sha256"
+  rm -f "$WORK_DIR/checksums.sha256"
   download "$base/checksums.sha256" "$WORK_DIR/checksums.sha256"
+
+  if [[ -n "$asset_override" ]]; then
+    asset="$asset_override"
+  else
+    asset="$(
+      awk -v platform="$platform" -v ext="$ext" '
+        {
+          name = $2
+          sub(/^\*/, "", name)
+          if (name ~ ("^ffmpeg-n[0-9]+\\.[0-9]+-latest-" platform "-lgpl-[0-9]+\\.[0-9]+\\." ext "$")) {
+            print name
+          }
+        }
+      ' "$WORK_DIR/checksums.sha256" | sort -V | tail -n 1
+    )"
+  fi
+  if [[ -z "$asset" ]]; then
+    echo "Error: no stable LGPL FFmpeg archive found for $platform in $BTBN_TAG." >&2
+    exit 1
+  fi
+
+  rm -f "$WORK_DIR/$asset"
   download "$base/$asset" "$WORK_DIR/$asset"
   checksum="$(awk -v name="$asset" '$2 == name || $2 == "*" name {print $1}' "$WORK_DIR/checksums.sha256")"
   if [[ -z "$checksum" ]]; then
@@ -175,12 +195,17 @@ fetch_btbn() {
   root="$(find "$WORK_DIR/extract" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
   cp "$root/bin/ffmpeg$EXE" "$root/bin/ffprobe$EXE" "$OUT_DIR/"
   cp "$root/LICENSE.txt" "$OUT_DIR/LICENSE.txt"
+  if [[ "$asset" =~ ^ffmpeg-n([0-9]+\.[0-9]+)- ]]; then
+    source_branch="${BASH_REMATCH[1]}"
+  else
+    source_branch="upstream release"
+  fi
   {
     echo "FFmpeg LGPL build from BtbN/FFmpeg-Builds."
     echo "Release: https://github.com/BtbN/FFmpeg-Builds/releases/tag/$BTBN_TAG"
     echo "Archive: $asset (sha256 $checksum)"
     echo "Build scripts: https://github.com/BtbN/FFmpeg-Builds"
-    echo "FFmpeg source: https://ffmpeg.org/download.html (release branch $BTBN_BRANCH)"
+    echo "FFmpeg source: https://ffmpeg.org/download.html (release branch $source_branch)"
   } > "$OUT_DIR/SOURCE.txt"
 }
 
