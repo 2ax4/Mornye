@@ -497,7 +497,6 @@ class AppSettings {
   /// Save each lyrics translation once the player shows it.
   final bool lyricsTranslationAutoSave;
 
-
   final String
   lastSeenVersion; // Last app version the user has acknowledged (e.g. '3.7.0')
 
@@ -607,11 +606,7 @@ class AppSettings {
     this.defaultSearchTab = 'all',
     this.searchViewMode = 'list',
     this.homeFeedProvider,
-    this.homeShortcuts = const [
-      'shuffle',
-      'equalizer',
-      'listeningStats',
-    ],
+    this.homeShortcuts = const ['shuffle', 'equalizer', 'listeningStats'],
     this.homeContinueListening = true,
     this.separateSingles = false,
     this.singleFilenameFormat = '{title} - {artist}',

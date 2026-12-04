@@ -644,7 +644,8 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
     // its persisted URL in backups made before that first visit.
     // The desktop backend keeps a registry-url list (upstream model); the
     // fork's single active URL lives in prefs, which is restored below.
-    final registryUrl = (prefs.getString(_storeRegistryUrlPrefKey) ?? '').trim();
+    final registryUrl = (prefs.getString(_storeRegistryUrlPrefKey) ?? '')
+        .trim();
 
     List<Map<String, dynamic>> installed;
     try {

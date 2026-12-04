@@ -954,7 +954,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// output applies it.
   double get _sessionSpeed => _autoMix.rate * playbackSpeed.value;
 
-
   /// A new speed, or a deck that now applies it differently: the session
   /// reports the new rate from the position reached at the old one.
   void _tempoChanged() {

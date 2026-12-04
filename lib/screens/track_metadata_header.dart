@@ -281,5 +281,4 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
       ),
     );
   }
-
 }

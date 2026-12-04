@@ -11,7 +11,6 @@ final ImageFilter _trackMetadataBackdropBlur = ImageFilter.blur(
   sigmaY: 32,
 );
 
-
 /// Content width, inside the page padding, at which the cards split into two
 /// columns of about 470 or more each.
 const double _trackMetadataTwoColumnMinWidth = 960;

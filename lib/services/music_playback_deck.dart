@@ -384,9 +384,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
       await _effects
           .invokeMethod<void>('setPitch', {
             'playerId': _ordinary.playerId,
-            'semitones': factor == 1
-                ? 0.0
-                : 12 * log(factor) / ln2,
+            'semitones': factor == 1 ? 0.0 : 12 * log(factor) / ln2,
             'followsRate': false,
           })
           .timeout(const Duration(seconds: 3));

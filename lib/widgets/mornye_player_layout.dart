@@ -510,7 +510,9 @@ class MornyePlayerLayout extends ConsumerWidget {
                           ),
                           PlaybackSourceLabel(
                             item: mediaItem,
-                            color: colorScheme.onSurface.withValues(alpha: 0.72),
+                            color: colorScheme.onSurface.withValues(
+                              alpha: 0.72,
+                            ),
                           ),
                         ],
                       ),
