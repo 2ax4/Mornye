@@ -9,7 +9,6 @@ import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_genres_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/library_artist_screen.dart';
-import 'package:mornye/screens/library_artist_screen.dart';
 import 'package:mornye/screens/library_directory_screen.dart';
 import 'package:mornye/screens/library_mix_screen.dart';
 import 'package:mornye/screens/listening_rewind_screen.dart';

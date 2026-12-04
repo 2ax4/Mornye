@@ -48,8 +48,6 @@ import 'package:mornye/widgets/expressive_navigation_bar.dart';
 import 'package:mornye/widgets/mornye_bottom_bar.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
@@ -131,7 +129,6 @@ class _MainShellState extends ConsumerState<MainShell>
   // Transitions update their layers directly; no shell subtree rebuilds per
   // animation frame.
   late final AnimationController _tabExitController;
-  bool _tabLeaving = false;
   static const _tabExitDuration = Duration(milliseconds: 90);
   late final CurvedAnimation _tabJumpOpacity = CurvedAnimation(
     parent: _tabJumpTransitionController,
@@ -140,11 +137,6 @@ class _MainShellState extends ConsumerState<MainShell>
   late final CurvedAnimation _tabJumpScaleCurve = CurvedAnimation(
     parent: _tabJumpTransitionController,
     curve: Easing.standardDecelerate,
-  );
-  // One opacity layer for both halves: the lower of the two.
-  late final Animation<double> _tabOpacity = AnimationMin<double>(
-    _tabJumpOpacity,
-    _tabExitController,
   );
   late final Animation<double> _tabJumpScale = Tween<double>(
     begin: 0.92,

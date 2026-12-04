@@ -56,6 +56,9 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
   ///
   /// The slivers go straight into the page's scroll view, so the toolbar
   /// stays pinned once the cover and details have scrolled away.
+  // The metadata cards own the header today. This builder stays for the
+  // header pass that moves them back into it.
+  // ignore: unused_element
   List<Widget> _buildHeader(BuildContext context, ColorScheme colorScheme) {
     final coverCacheWidth = coverCacheWidthForViewport(context);
     final backdropCacheWidth = metadataBackdropCacheExtent(context);

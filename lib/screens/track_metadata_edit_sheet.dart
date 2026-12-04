@@ -21,7 +21,6 @@ import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/metadata_editor_fields.dart';
 import 'package:mornye/widgets/metadata_text_field.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
 
 part 'track_metadata_edit_cover.dart';
 
@@ -198,32 +197,6 @@ class _EditMetadataSheetState extends State<EditMetadataSheet> {
 
   bool _hasValue(String? value) => value != null && value.trim().isNotEmpty;
 
-  String _fieldLabel(String key) {
-    final l10n = context.l10n;
-    return switch (key) {
-      'title' => l10n.editMetadataFieldTitle,
-      'artist' => l10n.editMetadataFieldArtist,
-      'album' => l10n.editMetadataFieldAlbum,
-      'album_artist' => l10n.editMetadataFieldAlbumArtist,
-      'date' => l10n.editMetadataFieldDate,
-      'track_number' => l10n.editMetadataFieldTrackNum,
-      'total_tracks' => l10n.editMetadataFieldTrackTotal,
-      'disc_number' => l10n.editMetadataFieldDiscNum,
-      'total_discs' => l10n.editMetadataFieldDiscTotal,
-      'genre' => l10n.editMetadataFieldGenre,
-      'isrc' => l10n.editMetadataFieldIsrc,
-      'lyrics' => l10n.trackLyrics,
-      'label' => l10n.editMetadataFieldLabel,
-      'copyright' => l10n.editMetadataFieldCopyright,
-      'composer' => l10n.editMetadataFieldComposer,
-      'comment' => l10n.editMetadataFieldComment,
-      'album_type' => l10n.trackAlbumType,
-      'explicit' => l10n.editMetadataFieldExplicit,
-      'upc' => l10n.editMetadataFieldUpc,
-      'cover' => l10n.editMetadataFieldCover,
-      _ => key,
-    };
-  }
 
   @override
   void initState() {

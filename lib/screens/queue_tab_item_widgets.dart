@@ -1458,14 +1458,12 @@ class _LibraryPlaybackButton extends ConsumerWidget {
     required this.playTooltip,
     required this.onPlay,
     this.grid = false,
-    this.inline = false,
   });
 
   final PlaybackRowKey playbackKey;
   final String playTooltip;
   final VoidCallback onPlay;
   final bool grid;
-  final bool inline;
 
   /// What the button does for [playback]: nothing while its song loads,
   /// pause or resume for the current song, and [onPlay] for any other.
@@ -1513,34 +1511,6 @@ class _LibraryPlaybackButton extends ConsumerWidget {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    if (inline) {
-      return AppIconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        iconSize: 24,
-        padding: EdgeInsets.zero,
-        constraints: BoxConstraints.tightFor(
-          width: context.tokens.minTouchTarget,
-          height: context.tokens.minTouchTarget,
-        ),
-        icon: playback.isLoading
-            ? AppLoadingIndicator(
-                size: 18,
-                strokeWidth: 2,
-                color: colorScheme.primary,
-              )
-            : Icon(
-                playback.isPlaying
-                    ? Icons.pause_circle_filled_rounded
-                    : playback.isCurrent
-                    ? Icons.play_circle_fill_rounded
-                    : Icons.play_circle_outline_rounded,
-                color: playback.isCurrent
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-              ),
-      );
-    }
 
     // Material draws a filled tonal icon button: a solid role pair rather
     // than a faded primary container.

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
 
 /// Mornye Link sound settings sync: the sound a user saved travels between
 /// the phone and the paired computer when the phone's "Sync sound settings"

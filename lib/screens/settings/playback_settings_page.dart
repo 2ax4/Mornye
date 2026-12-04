@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart'
     show headphoneResumeModes, loudVolumeLevels;
@@ -19,7 +18,6 @@ import 'package:mornye/services/music_player_service.dart'
 import 'package:mornye/services/song_analysis.dart';
 import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/screens/listening_statistics_screen.dart';
-import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/android_tv.dart';
@@ -160,7 +158,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
-    final accessibleNavigation = MediaQuery.accessibleNavigationOf(context);
     final autoMixActive =
         settings.autoMix && !(isDesktopPlatform && settings.exclusiveOutput);
     // Linux opens a chosen ALSA device; the other desktops use the default.

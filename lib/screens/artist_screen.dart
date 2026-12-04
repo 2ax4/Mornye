@@ -42,7 +42,6 @@ import 'package:mornye/utils/ttl_cache.dart';
 import 'package:mornye/screens/album_screen.dart';
 import 'package:mornye/screens/local_album_screen.dart';
 import 'package:mornye/services/artist_snapshot_store.dart';
-import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/screens/extension_collection_screens.dart'
