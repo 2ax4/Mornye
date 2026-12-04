@@ -23,6 +23,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart';
+import 'package:mornye/widgets/desktop/desktop_downloads_button.dart';
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:mornye/widgets/desktop/desktop_now_playing.dart';
@@ -192,6 +193,8 @@ void main() {
     bool sidebar = false,
     List<DesktopSidebarLink> libraryLinks = const [],
     ValueChanged<String>? onOpenLibraryLink,
+    Widget nowPlaying = const DesktopNowPlaying(),
+    bool reducedMotion = false,
   }) async {
     tester.view.physicalSize = Size(width, 800);
     tester.view.devicePixelRatio = 1;
@@ -228,6 +231,7 @@ void main() {
               onSelected: selections.add,
               libraryLinks: libraryLinks,
               onOpenLibraryLink: onOpenLibraryLink,
+              nowPlaying: nowPlaying,
               body: const Center(child: Text('content')),
             ),
           ),

@@ -32,66 +32,76 @@ const _cover = 'network://nas/Album/cover.jpg';
 /// The Material Home without a feed, resuming a saved song unless
 /// [saved] is false. [settled] false keeps the startup restore running, and
 /// [sessionSong] stands in as the saved session's own current track.
-Widget _home({bool saved = true, bool settled = true, String? sessionSong}) =>
-    ProviderScope(
-      overrides: [
-        settingsProvider.overrideWith(
-          () => FixedSettingsNotifier(
-            const AppSettings(
-              searchProvider: 'example',
-              homeFeedProvider: AppSettings.homeFeedProviderOff,
-              hasSearchedBefore: true,
-            ),
-          ),
+Widget _home({
+  bool saved = true,
+  bool settled = true,
+  String? sessionSong,
+  bool card = true,
+  List<WeeklyRelease> releases = const [],
+}) => ProviderScope(
+  overrides: [
+    homeNewReleasesProvider.overrideWith((ref) => Stream.value(releases)),
+    weeklyReleasesProvider.overrideWith(
+      (ref, refresh) async => WeeklyReleaseFeed(releases),
+    ),
+    settingsProvider.overrideWith(
+      () => FixedSettingsNotifier(
+        AppSettings(
+          searchProvider: 'example',
+          homeFeedProvider: AppSettings.homeFeedProviderOff,
+          hasSearchedBefore: true,
+          homeContinueListening: card,
         ),
-        extensionProvider.overrideWith(_Extensions.new),
-        exploreProvider.overrideWith(_Explore.new),
-        downloadHistoryProvider.overrideWith(_History.new),
-        recentAccessProvider.overrideWith(_Recent.new),
-        libraryMixesProvider.overrideWith((ref) async => const []),
-        playerUiEnabledProvider.overrideWithValue(true),
-        currentMediaItemProvider.overrideWithBuild(
-          (ref, notifier) => Stream<MediaItem?>.value(null),
-        ),
-        playbackResumeProvider.overrideWith(
-          (ref) async => saved
-              ? (
-                  media: const PlayableMedia(
-                    id: 'network://nas/Album/song.flac',
-                    source: 'network://nas/Album/song.flac',
-                    title: 'Saved song',
-                    artist: 'Artist',
-                    networkArtworkSource: _cover,
-                  ),
-                  position: const Duration(seconds: 23),
-                )
-              : null,
-        ),
-        if (sessionSong != null)
-          playbackSessionPreviewProvider.overrideWith(
-            (ref) async => (
-              media: PlayableMedia(
-                id: 'network://nas/Album/session.flac',
-                source: 'network://nas/Album/session.flac',
-                title: sessionSong,
+      ),
+    ),
+    extensionProvider.overrideWith(_Extensions.new),
+    exploreProvider.overrideWith(_Explore.new),
+    downloadHistoryProvider.overrideWith(_History.new),
+    recentAccessProvider.overrideWith(_Recent.new),
+    libraryMixesProvider.overrideWith((ref) async => const []),
+    playerUiEnabledProvider.overrideWithValue(true),
+    currentMediaItemProvider.overrideWithBuild(
+      (ref, notifier) => Stream<MediaItem?>.value(null),
+    ),
+    playbackResumeProvider.overrideWith(
+      (ref) async => saved
+          ? (
+              media: const PlayableMedia(
+                id: 'network://nas/Album/song.flac',
+                source: 'network://nas/Album/song.flac',
+                title: 'Saved song',
                 artist: 'Artist',
                 networkArtworkSource: _cover,
               ),
-              position: const Duration(seconds: 40),
-            ),
+              position: const Duration(seconds: 23),
+            )
+          : null,
+    ),
+    if (sessionSong != null)
+      playbackSessionPreviewProvider.overrideWith(
+        (ref) async => (
+          media: PlayableMedia(
+            id: 'network://nas/Album/session.flac',
+            source: 'network://nas/Album/session.flac',
+            title: sessionSong,
+            artist: 'Artist',
+            networkArtworkSource: _cover,
           ),
-        playbackRestoreSettledProvider.overrideWith((ref) async {
-          if (settled) return;
-          return Completer<void>().future;
-        }),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.dark(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const HomeTab(mode: HomeTabMode.combined),
+          position: const Duration(seconds: 40),
+        ),
       ),
-    );
+    playbackRestoreSettledProvider.overrideWith((ref) async {
+      if (settled) return;
+      return Completer<void>().future;
+    }),
+  ],
+  child: MaterialApp(
+    theme: AppTheme.dark(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const HomeTab(mode: HomeTabMode.combined),
+  ),
+);
 
 /// Opens [_home] in a [width] wide window, as the desktop app when
 /// [desktop] is true.
@@ -168,10 +178,7 @@ void main() {
     );
     final last = tester.getRect(
       find
-          .ancestor(
-            of: find.text('Listening statistics'),
-            matching: find.byType(InkWell),
-          )
+          .ancestor(of: find.text('Loved'), matching: find.byType(InkWell))
           .first,
     );
     expect(first.left, moreOrLessEquals(last.left, epsilon: 0.01));
@@ -295,23 +302,22 @@ void main() {
       find.text('A shortcut already on Home swaps places with this one'),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.text('Loved'));
+    await tester.ensureVisible(find.text('Wishlist'));
     await _settle(tester);
-    await tester.tap(find.text('Loved'));
+    await tester.tap(find.text('Wishlist'));
     await _settle(tester);
-
-    // Loved takes the Equalizer's place beside Shuffle.
+    // Wishlist takes the Equalizer's place beside Shuffle.
     expect(find.text('Equalizer'), findsNothing);
     expect(
-      tester.getRect(find.text('Loved')).top,
+      tester.getRect(find.text('Wishlist')).top,
       tester.getRect(find.text('Shuffle library')).top,
     );
 
-    await tester.longPress(find.text('Loved'));
+    await tester.longPress(find.text('Wishlist'));
     await _settle(tester);
     await tester.tap(find.text('Reset shortcuts'));
     await _settle(tester);
-    expect(find.text('Loved'), findsNothing);
+    expect(find.text('Wishlist'), findsNothing);
     expect(find.text('Equalizer'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -322,7 +328,7 @@ void main() {
     await _open(tester, desktop: true);
     await _settle(tester);
     final click = await tester.startGesture(
-      tester.getCenter(find.text('Network storage')),
+      tester.getCenter(find.text('Shuffle library')),
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
     );

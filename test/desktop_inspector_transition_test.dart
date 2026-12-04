@@ -46,7 +46,7 @@ void main() {
 
     // The Material open spring overshoots; the content must not narrow
     // past its final width on the way, or its breakpoints flip twice.
-    rebuild(() => panel = DesktopInspectorPanel.lyrics);
+    rebuild(() => panel = DesktopInspectorPanel.upNext);
     contentWidths.clear();
     for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 16));
@@ -107,7 +107,7 @@ void main() {
         return largest;
       }
 
-      rebuild(() => panel = DesktopInspectorPanel.lyrics);
+      rebuild(() => panel = DesktopInspectorPanel.upNext);
       await tester.pump();
       await largestStep(5);
       final opening = contentWidths.last;
@@ -116,7 +116,7 @@ void main() {
       // Closing mid-open, then opening mid-close: no frame jumps.
       rebuild(() => panel = null);
       expect(await largestStep(4), lessThan(desktopInspectorWidth / 5));
-      rebuild(() => panel = DesktopInspectorPanel.lyrics);
+      rebuild(() => panel = DesktopInspectorPanel.upNext);
       expect(await largestStep(4), lessThan(desktopInspectorWidth / 5));
 
       await tester.pumpAndSettle();

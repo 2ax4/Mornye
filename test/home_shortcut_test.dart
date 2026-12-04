@@ -28,7 +28,7 @@ void main() {
         HomeShortcut.equalizer,
         HomeShortcut.shuffle,
         HomeShortcut.listeningStats,
-        HomeShortcut.networkStorage,
+        HomeShortcut.loved,
       ]);
     });
 
@@ -44,19 +44,22 @@ void main() {
 
   group('HomeShortcut.place', () {
     test('replaces the slot with a shortcut not on Home', () {
-      expect(HomeShortcut.place(HomeShortcut.defaults, 1, HomeShortcut.loved), [
-        HomeShortcut.shuffle,
-        HomeShortcut.loved,
-        HomeShortcut.listeningStats,
-        HomeShortcut.networkStorage,
-      ]);
+      expect(
+        HomeShortcut.place(HomeShortcut.defaults, 1, HomeShortcut.wishlist),
+        [
+          HomeShortcut.shuffle,
+          HomeShortcut.wishlist,
+          HomeShortcut.listeningStats,
+          HomeShortcut.loved,
+        ],
+      );
     });
 
     test('swaps with a shortcut already on Home', () {
       expect(
         HomeShortcut.place(HomeShortcut.defaults, 3, HomeShortcut.shuffle),
         [
-          HomeShortcut.networkStorage,
+          HomeShortcut.loved,
           HomeShortcut.equalizer,
           HomeShortcut.listeningStats,
           HomeShortcut.shuffle,

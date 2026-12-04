@@ -87,7 +87,7 @@ void main() {
         tester.view.physicalSize = const Size(400, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        Future<List<BatchReEnrichPreview>?>? result;
+        Future<bool>? result;
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
@@ -150,7 +150,7 @@ void main() {
         expect(find.text('Apply changes').hitTestable(), findsOneWidget);
         await tester.tap(find.text('Apply changes'));
         await tester.pumpAndSettle();
-        expect(await result, hasLength(300));
+        expect(await result, isTrue);
         expect(tester.takeException(), isNull);
       },
     );

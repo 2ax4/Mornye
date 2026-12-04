@@ -87,11 +87,8 @@ void main() {
                   ref.onDispose(() => stopped++);
                   return progress.stream;
                 }),
-                libraryLyricsSearchProvider.overrideWithBuild((
-                  ref,
-                  notifier,
-                ) async {
-                  queries.add(notifier.request.query);
+                libraryLyricsSearchProvider.overrideWith((ref, request) async {
+                  queries.add(request.query);
                   return [_hit(LibrarySearchKind.songs, 0, query: 'Matching')];
                 }),
               ],

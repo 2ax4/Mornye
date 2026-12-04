@@ -78,9 +78,11 @@ void runArtworkPerformanceTests({required bool mornye}) {
     );
     final theme = mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark();
     final page = ValueNotifier(0);
+    final artworkForeground = ValueNotifier<Map<String, Color>>({});
     final metadata = PlayerMetadataController();
     final seek = PlaybackSeekPreview();
     addTearDown(page.dispose);
+    addTearDown(artworkForeground.dispose);
     addTearDown(metadata.dispose);
     addTearDown(seek.dispose);
     final keys = (
@@ -149,7 +151,7 @@ void runArtworkPerformanceTests({required bool mornye}) {
                         insetArtwork: true,
                         artworkTopInset: 0,
                         artworkKeys: keys,
-                        artworkForeground: foreground,
+                        artworkForeground: artworkForeground,
                         onPageChanged: (value) => page.value = value,
                         onTrackNavigation: (_, _) async {},
                         onMoreActions: (_, _, _) async {},

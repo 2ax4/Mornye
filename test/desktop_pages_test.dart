@@ -202,13 +202,7 @@ void main() {
         await tester.pumpWidget(
           app(
             mornye: mornye,
-            home: Scaffold(
-              body: SettingsTab(
-                remoteConfigService: AppRemoteConfigService(
-                  client: MockClient((_) async => http.Response('{}', 200)),
-                ),
-              ),
-            ),
+            home: Scaffold(body: const SettingsTab()),
           ),
         );
         await tester.pump();
