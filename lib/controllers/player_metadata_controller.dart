@@ -26,6 +26,17 @@ Future<String> _fetchOnlineLyrics(MediaItem item) async {
   return result['lyrics']?.toString() ?? '';
 }
 
+/// One editor's original track, writable source and draft input. The playing
+/// controller may advance while the editor is open.
+@immutable
+class PlayerLyricsEdit {
+  const PlayerLyricsEdit._(this.item, this.source, this.rawLyrics);
+
+  final MediaItem item;
+  final String source;
+  final String rawLyrics;
+}
+
 /// Owns file metadata and lyrics for the full player. Requests are scoped to
 /// the current queue item so a late probe cannot replace another track's data.
 class PlayerMetadataController extends ChangeNotifier {
@@ -46,8 +57,24 @@ class PlayerMetadataController extends ChangeNotifier {
           _savingLyricsSources.contains(changed)) {
         return;
       }
+      final item = _item;
+      // Read again what was read before: a copy is probed on every load, an
+      // unresolved document only when something asked for its tags.
+      final readFile =
+          _loadedPath != null ||
+          _probePending ||
+          _metadataPath(changed, _requestKey?.$3) != changed;
       _requestKey = null;
-      await load(_item);
+      if (item == null || !changed.startsWith('content://')) {
+        await load(item);
+        return;
+      }
+      // A document's playback copy keeps the tags it was made with, so the
+      // changed document itself is read again rather than that copy.
+      await load(
+        item.copyWith(extras: {...?item.extras, 'resolvedSource': null}),
+        inspectUnresolvedContentUri: readFile,
+      );
     });
   }
 
@@ -154,13 +181,28 @@ class PlayerMetadataController extends ChangeNotifier {
     if (!_disposed && generation == _generation) notifyListeners();
   }
 
-  /// Embeds [raw] in the original audio file and shows it. Throws when the
-  /// file can't be written, leaving the current lyrics in place.
-  Future<void> saveEditedLyrics(String raw) async {
+  /// Captures the track, its writable source and the shown lyrics, so a save
+  /// still lands on the song the editor was opened for.
+  PlayerLyricsEdit? beginLyricsEdit() {
+    final item = _item;
     final source = this.source;
-    if (_disposed || _item == null || source == null) {
-      throw StateError('No editable track is loaded');
-    }
+    if (_disposed || _loading || item == null || source == null) return null;
+    return PlayerLyricsEdit._(item, source, _lyricsRaw);
+  }
+
+  bool isCurrentLyricsEdit(PlayerLyricsEdit edit) =>
+      !_disposed && _item?.id == edit.item.id && source == edit.source;
+
+  /// Writes [raw] to the file captured when editing began, even if playback
+  /// moved on. Only the shown lyrics change when the edit still belongs to
+  /// the track on screen.
+  Future<void> saveEditedLyrics(
+    String raw, {
+    required PlayerLyricsEdit edit,
+  }) async {
+    if (_disposed) throw StateError('The lyrics editor is closed');
+    final source = edit.source;
+    final editingCurrentTrack = isCurrentLyricsEdit(edit);
     final generation = _generation;
     final parsed = raw.trim().isEmpty
         ? ParsedLyrics.empty
@@ -174,7 +216,12 @@ class PlayerMetadataController extends ChangeNotifier {
     } finally {
       _savingLyricsSources.remove(source);
     }
-    if (_disposed || generation != _generation) return;
+    if (_disposed ||
+        !editingCurrentTrack ||
+        generation != _generation ||
+        !isCurrentLyricsEdit(edit)) {
+      return;
+    }
     _metadata = Map.unmodifiable({...?_metadata, 'lyrics': raw});
     _lyrics = parsed;
     _lyricsRaw = raw;
