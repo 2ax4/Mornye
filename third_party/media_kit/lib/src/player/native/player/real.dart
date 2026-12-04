@@ -2324,11 +2324,23 @@ class NativePlayer extends PlatformPlayer {
         // [VideoController] internally sets --vid=auto upon attachment to enable video rendering & decoding.
         if (!test) 'vid': 'no',
         // Embedded players do not need mpv's interactive or diagnostic scripts.
-        // The stats overlay starts a Lua thread during initialization and can
-        // crash libmpv on some Linux installations before the player is ready.
+        // Embedded players do not need mpv's interactive, diagnostic, or
+        // youtube-dl support. mpv 0.42 loads its built-in Lua scripts regardless
+        // of load-scripts, and ytdl_hook.lua/stats.lua/select.lua start Lua
+        // threads that can segfault libmpv while Mornye is starting, so every
+        // script switch is disabled here.
         'load-stats-overlay': 'no',
         'load-scripts': 'no',
+        'load-console': 'no',
+        'load-commands': 'no',
+        'load-auto-profiles': 'no',
+        'load-select': 'no',
+        'load-context-menu': 'no',
+        'load-positioning': 'no',
         'osc': 'no',
+        // ytdl=no is the only switch that stops mpv 0.42 from loading
+        // ytdl_hook.lua, the script whose Lua thread crashed libmpv.
+        'ytdl': 'no',
       };
 
       if (Platform.isAndroid &&
