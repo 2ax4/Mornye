@@ -14,7 +14,7 @@ enum HomeShortcut {
   /// rows beside Continue listening on desktop.
   static const slotCount = 4;
 
-  static const defaults = [shuffle, equalizer, listeningStats];
+  static const defaults = [shuffle, equalizer, listeningStats, loved];
 
   /// The [slotCount] shortcuts named in [names], in order. Unknown names and
   /// repeats give way to the first defaults not chosen yet, so Home keeps a
