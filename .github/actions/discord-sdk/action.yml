@@ -8,6 +8,7 @@ runs:
   using: composite
   steps:
     - name: Ensure GnuPG is available
+      if: inputs.passphrase != ''
       shell: bash
       run: |
         if ! command -v gpg >/dev/null 2>&1; then
@@ -24,6 +25,12 @@ runs:
       env:
         DISCORD_MOBILE_SDK_PASSPHRASE: ${{ inputs.passphrase }}
       run: |
+        if [[ -z "$DISCORD_MOBILE_SDK_PASSPHRASE" ]]; then
+          # A fork has no access to the secret. The Lite build runs without
+          # the Discord Social SDK instead of failing the whole job.
+          echo "::warning::No Discord SDK passphrase is available. The Lite build runs without the Discord Social SDK."
+          exit 0
+        fi
         set -euo pipefail
         umask 077
         sdk_dir="$(python3 scripts/prepare_discord_sdk.py)"
