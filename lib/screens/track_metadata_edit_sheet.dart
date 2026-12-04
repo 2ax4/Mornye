@@ -197,7 +197,6 @@ class _EditMetadataSheetState extends State<EditMetadataSheet> {
 
   bool _hasValue(String? value) => value != null && value.trim().isNotEmpty;
 
-
   @override
   void initState() {
     super.initState();
