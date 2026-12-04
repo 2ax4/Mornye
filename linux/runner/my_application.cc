@@ -356,6 +356,108 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Returns the path of the bundled app icon.
+static gchar* app_icon_path() {
+  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  if (executable == nullptr) {
+    return nullptr;
+  }
+  g_autofree gchar* bundle_dir = g_path_get_dirname(executable);
+  return g_build_filename(bundle_dir, "data", "mornye.png", nullptr);
+}
+
+// Publishes the app icon as _NET_WM_ICON. GTK3 only fills the legacy WM_HINTS
+// icon pixmap, which current taskbars and docks ignore.
+static void publish_net_wm_icon(GdkWindow* gdk_window, GdkPixbuf* pixbuf) {
+  if (gdk_window == nullptr || pixbuf == nullptr) {
+    return;
+  }
+
+  const int width = gdk_pixbuf_get_width(pixbuf);
+  const int height = gdk_pixbuf_get_height(pixbuf);
+  const int channels = gdk_pixbuf_get_n_channels(pixbuf);
+  const int rowstride = gdk_pixbuf_get_rowstride(pixbuf);
+  const guchar* pixels = gdk_pixbuf_get_pixels(pixbuf);
+
+  // _NET_WM_ICON stores the icon as ARGB pixels in the client's native byte
+  // order, prefixed by the width and the height of the image. GDK copies
+  // 32-bit properties from an array of glong values.
+  const int pixel_count = width * height;
+  g_autofree glong* data = static_cast<glong*>(
+      g_malloc((pixel_count + 2) * sizeof(glong)));
+  data[0] = width;
+  data[1] = height;
+  for (int y = 0; y < height; y++) {
+    for (int x = 0; x < width; x++) {
+      const guchar* pixel = pixels + y * rowstride + x * channels;
+      const guchar alpha = channels == 4 ? pixel[3] : 0xff;
+      // GdkPixbuf stores premultiplied alpha, _NET_WM_ICON expects straight
+      // alpha, so undo the multiplication before publishing the pixels.
+      const guchar red = alpha == 0
+                             ? 0
+                             : static_cast<guchar>(MIN(
+                                   255, (pixel[0] * 255 + alpha / 2) / alpha));
+      const guchar green = alpha == 0
+                               ? 0
+                               : static_cast<guchar>(MIN(
+                                     255, (pixel[1] * 255 + alpha / 2) / alpha));
+      const guchar blue = alpha == 0
+                              ? 0
+                              : static_cast<guchar>(MIN(
+                                    255, (pixel[2] * 255 + alpha / 2) / alpha));
+      data[2 + y * width + x] = (static_cast<glong>(alpha) << 24) |
+                                (static_cast<glong>(red) << 16) |
+                                (static_cast<glong>(green) << 8) |
+                                static_cast<glong>(blue);
+    }
+  }
+
+  const GdkAtom net_wm_icon = gdk_atom_intern("_NET_WM_ICON", FALSE);
+  const GdkAtom cardinal = gdk_atom_intern("CARDINAL", FALSE);
+  gdk_property_change(gdk_window, net_wm_icon, cardinal, 32,
+                      GDK_PROP_MODE_REPLACE,
+                      reinterpret_cast<const guchar*>(data), pixel_count + 2);
+  gdk_display_flush(gdk_window_get_display(gdk_window));
+}
+
+// Applies the app icon once the window is realized: the window manager only
+// accepts the icon after the window has an X11 window of its own.
+static void window_realize_cb(GtkWidget* widget, gpointer user_data) {
+  (void)user_data;
+  GtkWindow* window = GTK_WINDOW(widget);
+  g_autofree gchar* icon_path = app_icon_path();
+  if (icon_path == nullptr) {
+    return;
+  }
+  g_autoptr(GError) error = nullptr;
+  GdkPixbuf* pixbuf = gdk_pixbuf_new_from_file(icon_path, &error);
+  if (pixbuf == nullptr) {
+    g_warning("Could not load the app icon %s: %s", icon_path,
+              error != nullptr ? error->message : "unknown error");
+    return;
+  }
+
+  // GTK3 stores this in the legacy WM_HINTS icon pixmap.
+  gtk_window_set_icon_from_file(window, icon_path, nullptr);
+
+  // Current taskbars and docks read _NET_WM_ICON instead.
+  const int width = gdk_pixbuf_get_width(pixbuf);
+  const int height = gdk_pixbuf_get_height(pixbuf);
+  GdkPixbuf* scaled = nullptr;
+  GdkPixbuf* icon = pixbuf;
+  if (width > 256 || height > 256) {
+    const double scale = fmin(256.0 / width, 256.0 / height);
+    scaled = gdk_pixbuf_scale_simple(
+        pixbuf, MAX(1, (int)(width * scale)), MAX(1, (int)(height * scale)),
+        GDK_INTERP_BILINEAR);
+    icon = scaled;
+  }
+  publish_net_wm_icon(gtk_widget_get_window(widget), icon);
+  if (scaled != nullptr) {
+    g_object_unref(scaled);
+  }
+}
+
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
@@ -402,13 +504,9 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_default_size(window, 1280, 800);
   set_minimum_size(window, kMinimumWidth, kMinimumHeight);
 
-  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
-  if (executable != nullptr) {
-    g_autofree gchar* bundle_dir = g_path_get_dirname(executable);
-    g_autofree gchar* icon_path =
-        g_build_filename(bundle_dir, "data", "mornye.png", nullptr);
-    gtk_window_set_icon_from_file(window, icon_path, nullptr);
-  }
+  // The icon is applied when the window is realized, because the window
+  // manager only accepts the icon after the window exists.
+  g_signal_connect(window, "realize", G_CALLBACK(window_realize_cb), nullptr);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
