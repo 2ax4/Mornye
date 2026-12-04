@@ -72,7 +72,11 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
 
   Future<void> _flushVolume() async {
     _writing = true;
-    final remote = ref.read(activeRemotePlaybackProvider);
+    // While this device sounds beside the remote one, the slider keeps
+    // driving this device's own volume.
+    final remote = ref.read(soundsBesideRemoteProvider)
+        ? null
+        : ref.read(activeRemotePlaybackProvider);
     final write = remote == null
         ? ref.read(systemVolumeWriterProvider)
         : remote.setVolume;
@@ -102,8 +106,11 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
   @override
   Widget build(BuildContext context) {
     // While another device plays in this one's place, the slider sets its
-    // volume.
-    final remote = ref.watch(activeRemotePlaybackProvider) != null;
+    // volume. While this device sounds beside it, the slider stays on this
+    // device's own volume.
+    final remote =
+        !ref.watch(soundsBesideRemoteProvider) &&
+        ref.watch(activeRemotePlaybackProvider) != null;
     final usb = remote
         ? null
         : ref.watch(usbVolumeProvider).value ?? usbHardwareVolume.value;
