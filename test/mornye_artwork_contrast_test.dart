@@ -159,8 +159,10 @@ void main() {
     );
     Future<void> sample() async {
       await tester.pump(const Duration(milliseconds: 334));
+      // The test engine can take over 100 ms of real time to rasterize the
+      // readback of a scene that draws the decoded cover.
       await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
       );
     }
 
