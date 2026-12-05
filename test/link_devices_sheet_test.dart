@@ -632,7 +632,7 @@ void main() {
 
         expect(find.byType(LinkDevicesSheet), findsNothing);
         expect(
-          find.text('Update Mornye on Studio PC to play together'),
+          find.text('Update Munshid on Studio PC to play together'),
           findsOneWidget,
         );
       });
