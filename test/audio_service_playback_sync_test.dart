@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
+import 'package:audio_service_platform_interface/method_channel_audio_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -22,6 +24,11 @@ void main() {
       const native = MethodChannel(
         'com.ryanheise.audio_service.handler.methods',
       );
+      // Linux and Windows default to the no-op platform, which never reaches
+      // the handler channel the test answers on.
+      final platform = AudioServicePlatform.instance;
+      AudioServicePlatform.instance = MethodChannelAudioService();
+      addTearDown(() => AudioServicePlatform.instance = platform);
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       Completer<void>? nativeReply;

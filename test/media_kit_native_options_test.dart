@@ -1,5 +1,26 @@
+import 'dart:ffi';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
+
+/// The mpv runtime is not part of every build machine. Without it the native
+/// player cannot start, so the check is skipped instead of failing the run.
+bool get _hasLibMpv {
+  for (final name in [
+    'libmpv.so.2',
+    'libmpv.so',
+    'libmpv.dylib',
+    'mpv-2.dll',
+  ]) {
+    try {
+      DynamicLibrary.open(name);
+      return true;
+    } on Object {
+      continue;
+    }
+  }
+  return false;
+}
 
 void main() {
   test('the native player disables unsafe mpv scripts before init', () async {
@@ -19,5 +40,5 @@ void main() {
     expect(await player.getProperty('load-positioning'), 'no');
     expect(await player.getProperty('osc'), 'no');
     expect(await player.getProperty('ytdl'), 'no');
-  });
+  }, skip: _hasLibMpv ? false : 'libmpv is not installed on this machine');
 }

@@ -104,9 +104,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the compact player shows a changed speed and pitch', (
+  testWidgets('the compact player keeps the transport without a tempo badge', (
     tester,
   ) async {
+    // The compact bar carries the transport only. The speed and the pitch
+    // live in the full player and its controls.
     await _pumpBar(
       tester,
       player: _Player(),
@@ -114,8 +116,8 @@ void main() {
       settings: const AppSettings(playbackSpeed: 1.25, playbackPitch: -2),
     );
 
-    expect(find.byKey(_tempoBadge), findsOneWidget);
-    expect(find.text('1.25x · −2'), findsOneWidget);
+    expect(find.byKey(_tempoBadge), findsNothing);
+    expect(find.text('1.25x · −2'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

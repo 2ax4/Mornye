@@ -92,7 +92,7 @@ void main() {
     },
   );
 
-  test('network sources do not override external player mode', () async {
+  test('network sources keep the internal session in external mode', () async {
     final runtime = _Runtime('network://fixture/song.flac');
     addTearDown(runtime.dispose);
     final container = ProviderContainer(
@@ -110,13 +110,14 @@ void main() {
     container.listen(localMediaItemProvider, (_, _) {});
     await container.read(localMediaItemProvider.future);
     await container.pump();
-    expect(container.read(playerUiEnabledProvider), isFalse);
-    expect(await container.read(currentMediaItemProvider.future), isNull);
+    // A network source cannot be handed to an external player, so the app
+    // keeps its own session visible even when the external mode is set.
+    expect(container.read(playerUiEnabledProvider), isTrue);
+    expect((await container.read(currentMediaItemProvider.future))?.id, 'song');
     expect(
       (await container.read(playbackStateProvider.future)).playing,
-      isFalse,
+      isTrue,
     );
-    expect(await container.read(playQueueProvider.future), isEmpty);
-    expect(await container.read(playbackResumeProvider.future), isNull);
+    expect(await container.read(playQueueProvider.future), hasLength(1));
   });
 }

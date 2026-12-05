@@ -123,7 +123,7 @@ void main() {
     expect(older.whatsNewSeen, isNot(AppInfo.whatsNewRelease));
   });
 
-  test('finishing setup marks the current tour seen', () async {
+  test('finishing setup leaves the tour for the what is new screen', () async {
     final preferences = _Preferences();
     final container = ProviderContainer(
       overrides: [
@@ -135,6 +135,31 @@ void main() {
     addTearDown(container.dispose);
 
     await container.read(settingsProvider.notifier).setFirstLaunchComplete();
+
+    expect(container.read(settingsProvider).isFirstLaunch, isFalse);
+    expect(
+      container.read(settingsProvider).whatsNewSeen,
+      isNot(AppInfo.whatsNewRelease),
+    );
+    final saved = jsonDecode(preferences.saved['app_settings']!) as Map;
+    expect(saved['isFirstLaunch'], isFalse);
+    expect(saved['whatsNewSeen'], isNot(AppInfo.whatsNewRelease));
+  });
+
+  test('dismissing the tour marks the current release as seen', () async {
+    final preferences = _Preferences();
+    final container = ProviderContainer(
+      overrides: [
+        settingsProvider.overrideWith(
+          () => _Settings(const AppSettings(), preferences),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(settingsProvider.notifier).setWhatsNewSeen();
+    // The save runs on its own; let it reach the preferences.
+    await Future<void>.delayed(Duration.zero);
 
     expect(
       container.read(settingsProvider).whatsNewSeen,

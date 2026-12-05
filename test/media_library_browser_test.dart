@@ -210,6 +210,10 @@ List<String> _titles(List<MediaItem> items) => [
 ];
 
 void main() {
+  // The cover store hashes the files it stores; hashing falls back to the
+  // Dart implementation when the platform binding is not up yet.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('the root shows song, album, artist and playlist tabs', () async {
     final tabs = await _browser().children(AudioService.browsableRootId);
 

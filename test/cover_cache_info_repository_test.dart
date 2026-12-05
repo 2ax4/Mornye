@@ -183,6 +183,16 @@ void main() {
       await repository.update(objects[12].copyWith(eTag: '"new"'));
       await _until(() => writes.count == 2, 'the update save');
       expect(encoded, 31);
+      // The save writes a temporary file and renames it, so the index only
+      // holds the touched rows once the rename lands.
+      await _until(
+        () => _rows(file).any(
+          (row) =>
+              row['_id'] == objects.first.id &&
+              row['touched'] != objects.first.touched!.millisecondsSinceEpoch,
+        ),
+        'the flushed touches',
+      );
       final touchedRows = {
         for (final row in _rows(file)) row['_id'] as int: row['touched'],
       };
