@@ -490,7 +490,11 @@ class _DesktopTrackListSkeleton extends StatelessWidget {
         return Row(
           key: key,
           children: [
-            const SkeletonBox(width: 32, height: 32, borderRadius: 4),
+            SkeletonBox(
+              width: TrackTableLayout.artworkSize,
+              height: TrackTableLayout.artworkSize,
+              borderRadius: 4,
+            ),
             const SizedBox(width: 10),
             Expanded(child: bar(0.6 + (index % 3) * 0.1)),
           ],
@@ -558,7 +562,9 @@ class _DesktopTrackListSkeleton extends StatelessWidget {
         key: ValueKey('track-table-skeleton-row-$index'),
         padding: EdgeInsets.symmetric(
           horizontal: tokens.gapXs * 2,
-          vertical: 1,
+          // The loaded row splits its gap around the fill; the skeleton takes
+          // the same space so the list does not jump when the rows arrive.
+          vertical: 1 + trackListRowGap.value / 2,
         ),
         child: SizedBox(
           height: lineHeight > TrackTableLayout.rowMinHeightFor(context)
