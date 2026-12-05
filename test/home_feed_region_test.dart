@@ -80,7 +80,9 @@ Map<String, Object?> _feed(String region) => {
 };
 
 Future<void> _until(bool Function() condition) async {
-  for (var i = 0; i < 100; i++) {
+  // A loaded runner can take seconds to finish the feed's first request, so
+  // the check waits for a longer wall clock than its local fastest path.
+  for (var i = 0; i < 500; i++) {
     if (condition()) return;
     await Future<void>.delayed(const Duration(milliseconds: 10));
   }

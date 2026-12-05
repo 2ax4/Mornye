@@ -77,6 +77,18 @@ void main() {
     await received.delete(recursive: true);
   });
 
+  /// Waits for the phone connection to record [count] messages. The send chain
+  /// awaits real timers as well as microtasks, so a runner under load can drain
+  /// the event queue and still reach the assertion before the message arrived.
+  Future<void> untilSent(int count) async {
+    for (var i = 0; i < 1000 && sent.length < count; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      if (i.isEven) await pumpEventQueue();
+    }
+    await pumpEventQueue();
+    expect(sent, hasLength(count));
+  }
+
   LinkPhoneSources sources({
     Duration? answerTimeout,
     Duration lyricsTimeout = const Duration(milliseconds: 250),
@@ -250,8 +262,7 @@ void main() {
       final name = '${_fileId(1)}.flac';
       final first = phone.resolve(sourceId, name);
       final second = phone.resolve(sourceId, name);
-      await pumpEventQueue();
-      expect(sent, hasLength(1));
+      await untilSent(1);
       expect(sent.single.deviceId, _phone);
       expect(sent.single.message, {
         'type': LinkMessageTypes.filesRequest,
@@ -276,7 +287,7 @@ void main() {
       final phone = sources();
       final name = '${_fileId(1)}.m4a';
       final resolved = phone.resolve(sourceId, name);
-      await pumpEventQueue();
+      await untilSent(1);
       phone.onMessage(_phone, {...sendingMessage(name), 'streamable': false});
       var done = false;
       unawaited(resolved.then((_) => done = true));
@@ -290,13 +301,7 @@ void main() {
       final phone = sources();
       final name = '${_fileId(1)}.flac';
       final resolved = phone.resolve(sourceId, name);
-      // The failure only counts once the ask reached the phone, so the reply
-      // waits for the request rather than for a fixed number of turns: a loaded
-      // machine can still be delivering it when the event queue runs dry.
-      for (var i = 0; i < 2000 && sent.isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 1));
-      }
-      expect(sent.length, 1);
+      await untilSent(1);
       phone.onMessage(_phone, {
         'type': LinkMessageTypes.filesFailed,
         'name': name,
@@ -314,8 +319,7 @@ void main() {
       );
       // A later play asks again.
       unawaited(phone.resolve(sourceId, name).catchError((Object _) => ''));
-      await pumpEventQueue();
-      expect(sent, hasLength(2));
+      await untilSent(2);
       phone.close();
     });
 
@@ -371,7 +375,7 @@ void main() {
       final phone = sources();
       final name = '${_fileId(1)}.flac';
       final recovered = phone.recover(receivedPath(name));
-      await pumpEventQueue();
+      await untilSent(1);
       expect(sent.single.deviceId, _phone);
       expect(sent.single.message, {
         'type': LinkMessageTypes.filesRequest,
@@ -391,13 +395,13 @@ void main() {
       final phone = sources();
       final name = '${_fileId(1)}.flac';
       final recovered = phone.recover(receivedPath(name));
-      await pumpEventQueue();
+      await untilSent(1);
       phone.onMessage(_phone, {
         'type': LinkMessageTypes.filesFailed,
         'name': name,
         'reason': 'not_found',
       });
-      await pumpEventQueue();
+      await untilSent(2);
       expect([for (final entry in sent) entry.deviceId], [_phone, 'phone-2']);
 
       phone.onMessage('phone-2', sendingMessage(name));
@@ -434,7 +438,7 @@ void main() {
         name,
         onProgress: (received, size) => progress.add((received, size)),
       );
-      await pumpEventQueue();
+      await untilSent(1);
       expect(sent.single.message, {
         'type': LinkMessageTypes.filesRequest,
         'name': name,
@@ -465,8 +469,7 @@ void main() {
       final name = '${_fileId(1)}.flac';
       final playing = phone.resolve(sourceId, name);
       final whole = phone.receive(_phone, name);
-      await pumpEventQueue();
-      expect(sent, hasLength(1));
+      await untilSent(1);
       phone.onMessage(_phone, sendingMessage(name));
       expect(await playing, startsWith('http://127.0.0.1:'));
       File('${received.path}/$name').writeAsBytesSync([1, 2, 3, 4, 5, 6]);
@@ -478,7 +481,7 @@ void main() {
       final phone = sources();
       final name = '${_fileId(1)}.flac';
       final whole = phone.receive(_phone, name);
-      await pumpEventQueue();
+      await untilSent(1);
       phone.onMessage(_phone, {
         'type': LinkMessageTypes.filesFailed,
         'name': name,
@@ -747,8 +750,7 @@ void main() {
         final phone = sources();
         final name = '${_fileId(1)}.flac';
         final pending = phone.metadata(sourceId, name);
-        await pumpEventQueue();
-        expect(sent, hasLength(1));
+        await untilSent(1);
         final request = sent.single;
         expect(request.deviceId, _phone);
         expect(request.message['type'], 'files.lyrics.request');
@@ -791,8 +793,7 @@ void main() {
         final phone = sources(lyricsTimeout: const Duration(seconds: 5));
         final first = phone.metadata(sourceId, name);
         final second = phone.metadata(sourceId, name);
-        await pumpEventQueue();
-        expect(sent, hasLength(1));
+        await untilSent(1);
         final reply = {
           'type': LinkMessageTypes.filesLyrics,
           'requestId': sent.single.message['requestId'],
@@ -834,7 +835,7 @@ void main() {
       final phone = sources(lyricsTimeout: const Duration(seconds: 5));
       final name = '${_fileId(1)}.flac';
       final pending = phone.metadata(sourceId, name);
-      await pumpEventQueue();
+      await untilSent(1);
       phone.onMessage(_phone, {
         'type': LinkMessageTypes.filesLyrics,
         'requestId': sent.single.message['requestId'],
@@ -851,7 +852,7 @@ void main() {
       for (final close in [false, true]) {
         final phone = sources(lyricsTimeout: const Duration(seconds: 5));
         final pending = phone.metadata(sourceId, '${_fileId(1)}.flac');
-        await pumpEventQueue();
+        await untilSent(sent.length + 1);
         if (close) {
           phone.close();
         } else {
