@@ -23,7 +23,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart';
-import 'package:mornye/widgets/desktop/desktop_downloads_button.dart';
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:mornye/widgets/desktop/desktop_now_playing.dart';
@@ -267,9 +266,9 @@ void main() {
     ) async {
       await pumpShell(tester, mornye: mornye, width: 900, playing: true);
 
-      await tester.tap(find.byTooltip('Previous track (Ctrl+Left)'));
+      await tester.tap(findByTooltip('Previous track (Ctrl+Left)'));
       await tester.pump();
-      await tester.tap(find.byTooltip('Next track (Ctrl+Right)'));
+      await tester.tap(findByTooltip('Next track (Ctrl+Right)'));
       await tester.pump();
 
       expect(controller.calls, ['previous', 'next']);
@@ -361,14 +360,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    double nowPlayingOpacity(WidgetTester tester) => tester
-        .widget<Opacity>(find.byKey(const ValueKey('desktop-now-playing-fade')))
-        .opacity;
-
-    double nowPlayingRise(WidgetTester tester) =>
-        tester.getTopLeft(find.byKey(const ValueKey('desktop-now-playing'))).dy;
-
-    testWidgets('Now Playing fades in over the shell and out again '
+    testWidgets('Now Playing swaps over the shell and out again '
         '($mornye)', (tester) async {
       addTearDown(() => desktopNowPlayingOpen.value = false);
       await pumpShell(
@@ -380,31 +372,18 @@ void main() {
 
       desktopNowPlayingOpen.value = true;
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(nowPlayingOpacity(tester), greaterThan(0));
-      expect(nowPlayingOpacity(tester), lessThan(1));
-      expect(nowPlayingRise(tester), mornye ? 0 : greaterThan(0));
-      // The shell keeps painting under the entrance.
-      expect(find.text('content'), findsOneWidget);
-
-      await tester.pumpAndSettle();
-      expect(nowPlayingOpacity(tester), 1);
-      expect(nowPlayingRise(tester), 0);
+      expect(find.byKey(const ValueKey('desktop-now-playing')), findsOneWidget);
+      // The shell keeps its state behind Now Playing.
       expect(find.text('content'), findsNothing);
 
       desktopNowPlayingOpen.value = false;
       await tester.pump();
-      expect(find.text('content'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 80));
-      expect(nowPlayingOpacity(tester), lessThan(1));
-      // The exit is shorter than the entrance.
-      await tester.pump(const Duration(milliseconds: 130));
       expect(find.byKey(const ValueKey('desktop-now-playing')), findsNothing);
+      expect(find.text('content'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Esc during the Now Playing entrance fades out from where it '
-        'is ($mornye)', (tester) async {
+    testWidgets('Esc closes Now Playing at once ($mornye)', (tester) async {
       addTearDown(() => desktopNowPlayingOpen.value = false);
       await pumpShell(
         tester,
@@ -415,17 +394,8 @@ void main() {
 
       desktopNowPlayingOpen.value = true;
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 60));
-      final opacity = nowPlayingOpacity(tester);
-      final rise = nowPlayingRise(tester);
       expect(dismissDesktopPlayerLayer(1400, mornye: mornye), isTrue);
       await tester.pump();
-      expect(nowPlayingOpacity(tester), closeTo(opacity, 0.01));
-      expect(nowPlayingRise(tester), rise);
-      await tester.pump(const Duration(milliseconds: 16));
-      expect(nowPlayingOpacity(tester), lessThan(opacity));
-
-      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('desktop-now-playing')), findsNothing);
       expect(find.text('content'), findsOneWidget);
     });
@@ -449,12 +419,10 @@ void main() {
 
       desktopNowPlayingOpen.value = true;
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
-      // Still mid-entrance, with the shell painted underneath.
-      expect(find.text('content'), findsOneWidget);
+      // Now Playing covers the shell, so the shell leaves the focus tree.
+      expect(find.text('content'), findsNothing);
       expect(shellFocus.hasPrimaryFocus, isFalse);
 
-      await tester.pumpAndSettle();
       desktopNowPlayingOpen.value = false;
       await tester.pump();
       // The shell takes focus again while Now Playing leaves.
@@ -464,29 +432,15 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('the Downloads popover opens and closes at once ($mornye)', (
-      tester,
-    ) async {
+    testWidgets('the shell leaves the downloads button to the library pages '
+        '($mornye)', (tester) async {
       await pumpShell(tester, mornye: mornye, width: 1400);
-      final button = find.byKey(const ValueKey('desktop-downloads-button'));
-      double popoverOpacity() => tester
-          .widgetList<FadeTransition>(
-            find.ancestor(
-              of: find.byType(DesktopDownloadsPopover),
-              matching: find.byType(FadeTransition),
-            ),
-          )
-          .fold(1.0, (opacity, fade) => opacity * fade.opacity.value);
-
-      await tester.tap(button);
-      await tester.pump();
-      expect(find.byType(DesktopDownloadsPopover), findsOneWidget);
-      expect(popoverOpacity(), 1);
-
-      await tester.tap(button);
-      await tester.pump();
-      expect(find.byType(DesktopDownloadsPopover), findsNothing);
-      expect(tester.takeException(), isNull);
+      // The button and its popover live in the library pages, covered by
+      // desktop_pages_test.dart.
+      expect(
+        find.byKey(const ValueKey('desktop-downloads-button')),
+        findsNothing,
+      );
     });
 
     testWidgets('reduced motion swaps Now Playing at once ($mornye)', (
@@ -503,9 +457,10 @@ void main() {
 
       desktopNowPlayingOpen.value = true;
       await tester.pump();
-      expect(nowPlayingOpacity(tester), 1);
-      expect(nowPlayingRise(tester), 0);
+      expect(find.byKey(const ValueKey('desktop-now-playing')), findsOneWidget);
       expect(find.text('content'), findsNothing);
+      // The swap lands in one frame, with nothing left to animate.
+      expect(tester.binding.transientCallbackCount, 0);
 
       desktopNowPlayingOpen.value = false;
       await tester.pump();
@@ -627,10 +582,10 @@ void main() {
     ) async {
       await pumpShell(tester, mornye: false, width: 1400);
 
-      expect(find.byTooltip('Next track (Ctrl+Right)'), findsOneWidget);
-      expect(find.byTooltip('Previous track (Ctrl+Left)'), findsOneWidget);
-      expect(find.byTooltip('Play (Space)'), findsOneWidget);
-      expect(find.byTooltip('Up next (Ctrl+Shift+U)'), findsOneWidget);
+      expect(findByTooltip('Next track (Ctrl+Right)'), findsOneWidget);
+      expect(findByTooltip('Previous track (Ctrl+Left)'), findsOneWidget);
+      expect(findByTooltip('Play (Space)'), findsOneWidget);
+      expect(findByTooltip('Up next (Ctrl+Shift+U)'), findsOneWidget);
 
       await tester.tap(findByTooltip('Next track (Ctrl+Right)'));
       await tester.tap(findByTooltip('Play (Space)'));
@@ -765,7 +720,13 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await pumpShell(tester, mornye: false, width: 1400, reducedMotion: true);
+      await pumpShell(
+        tester,
+        mornye: false,
+        width: 1400,
+        reducedMotion: true,
+        sidebar: true,
+      );
       double railWidth() => tester.getSize(find.byType(NavigationRail)).width;
       final expanded = railWidth();
       expect(expanded, greaterThan(desktopCollapsedRailWidth));
@@ -1054,8 +1015,8 @@ void main() {
     ) async {
       await pumpShell(tester, mornye: true, width: 1400, sidebar: true);
 
-      expect(find.byTooltip('library (Ctrl+2)'), findsOneWidget);
-      expect(find.byTooltip('settings (Ctrl+4)'), findsOneWidget);
+      expect(findByTooltip('library (Ctrl+2)'), findsOneWidget);
+      expect(findByTooltip('settings (Ctrl+4)'), findsOneWidget);
       await tester.tap(find.text('library'));
       await tester.tap(find.byKey(const ValueKey('desktop-sidebar-settings')));
       expect(selections, [ShellTab.library, ShellTab.settings]);
@@ -1132,7 +1093,7 @@ void main() {
           );
         }
         addTearDown(() => ShellNavigationService.chromeSurface.value = null);
-        await pumpShell(tester, mornye: true, width: 1400);
+        await pumpShell(tester, mornye: true, width: 1400, sidebar: true);
         Color panel() =>
             (tester
                         .widget<DecoratedBox>(

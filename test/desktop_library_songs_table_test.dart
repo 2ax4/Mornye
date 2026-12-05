@@ -24,10 +24,11 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/library_track_selection_bar.dart';
+import 'package:mornye/widgets/now_playing_indicator.dart';
+
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:mornye/widgets/track_card.dart';
@@ -38,11 +39,15 @@ import 'support/app_icon_finder.dart';
 import 'support/tooltip_finder.dart';
 
 class _Settings extends SettingsNotifier {
-  _Settings(this.viewMode, {this.filterMode = 'all'});
+  _Settings(
+    this.viewMode, {
+    this.filterMode = 'all',
+    this.clickOpensDetails = false,
+  });
 
   final String viewMode;
   final String filterMode;
-
+  final bool clickOpensDetails;
   // The Rewind banner animates for as long as it is shown; keep it off so
   // the page settles.
   @override
@@ -51,6 +56,7 @@ class _Settings extends SettingsNotifier {
     historyFilterMode: filterMode,
     historyViewMode: viewMode,
     listeningStatisticsEnabled: false,
+    librarySongClickOpensDetails: clickOpensDetails,
   );
 }
 
@@ -223,6 +229,7 @@ void main() {
     bool playing = false,
     bool loading = false,
     bool? tapPlays,
+    bool clickOpensDetails = false,
   }) async {
     debugDesktopPlatformOverride = desktop;
     tester.view.physicalSize = desktop
@@ -249,7 +256,11 @@ void main() {
       ProviderScope(
         overrides: [
           settingsProvider.overrideWith(
-            () => _Settings(viewMode, filterMode: filterMode),
+            () => _Settings(
+              viewMode,
+              filterMode: filterMode,
+              clickOpensDetails: clickOpensDetails,
+            ),
           ),
           downloadHistoryProvider.overrideWith(_History.new),
           localLibraryProvider.overrideWith(_Local.new),
@@ -308,47 +319,38 @@ void main() {
       expect(loadBootstrapSettings(preferences).historySortMode, 'a-z');
     });
 
-    testWidgets(
-      'list play button starts the full queue without opening details '
-      '(mornye: $mornye)',
-      (tester) async {
-        final playback = _Playback();
-        await pumpLibrary(
-          tester,
-          desktop: true,
-          mornye: mornye,
-          playback: playback,
-          tapPlays: false,
-        );
-        final l10n = AppLocalizations.of(tester.element(find.byType(QueueTab)));
-        final button = findByTooltip(
-          l10n.a11yPlayTrackByArtist('Alpha', 'Artist'),
-        );
-        expect(button.hitTestable(), findsOneWidget);
-        expect(
-          find.descendant(
-            of: button,
-            matching: findAppIcon(Icons.play_circle_outline_rounded),
-          ),
-          findsOneWidget,
-        );
+    testWidgets('a click starts the full queue without opening the details '
+        '(mornye: $mornye)', (tester) async {
+      final playback = _Playback();
+      await pumpLibrary(
+        tester,
+        desktop: true,
+        mornye: mornye,
+        playback: playback,
+      );
+      final l10n = AppLocalizations.of(tester.element(find.byType(QueueTab)));
+      // The desktop table plays a row with a click; it carries no play
+      // button of its own.
+      expect(
+        findByTooltip(l10n.a11yPlayTrackByArtist('Alpha', 'Artist')),
+        findsNothing,
+      );
 
-        await tester.tap(button);
-        await _settle(tester);
-        expect(playback.started, ['/music/Alpha.flac']);
-        expect(playback._queue.map((item) => item.source), [
-          '/music/Bravo.flac',
-          '/music/Alpha.flac',
-        ]);
-        expect(playback._startIndex, 1);
-        expect(find.byType(SliverTrackTable), findsOneWidget);
-        expect(find.byType(LibraryTrackSelectionBar), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      await tester.tap(find.text('Alpha'));
+      await _settle(tester);
+      expect(playback.started, ['/music/Alpha.flac']);
+      expect(playback._queue.map((item) => item.source), [
+        '/music/Bravo.flac',
+        '/music/Alpha.flac',
+      ]);
+      expect(playback._startIndex, 1);
+      expect(find.byType(SliverTrackTable), findsOneWidget);
+      expect(find.byType(LibraryTrackSelectionBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
     for (final playing in [false, true]) {
-      testWidgets('current list play button toggles playback in place '
+      testWidgets('the current row marks the playing song without a button '
           '(mornye: $mornye, playing: $playing)', (tester) async {
         final playback = _Playback();
         final player = _Player();
@@ -364,24 +366,22 @@ void main() {
             artist: 'Artist',
           ),
           playing: playing,
-          tapPlays: false,
         );
-        final icon = findAppIcon(
-          playing
-              ? Icons.pause_circle_filled_rounded
-              : Icons.play_circle_fill_rounded,
-        );
-        expect(icon, findsOneWidget);
-        await tester.tap(icon);
-        await _settle(tester);
-        expect(player.toggles, [playing]);
+        // The table marks the current song with the equalizer glyph; it has
+        // no play or pause button of its own.
+        expect(findAppIcon(Icons.play_arrow), findsNothing);
+        expect(findAppIcon(Icons.pause), findsNothing);
+        // The Mornye rows keep their own numbers; only the Material table
+        // marks the current song.
+        if (!mornye) expect(find.byType(NowPlayingIndicator), findsOneWidget);
+        expect(player.toggles, isEmpty);
         expect(playback.started, isEmpty);
         expect(find.byType(SliverTrackTable), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('current list play button is disabled while loading '
+    testWidgets('the table keeps its rows while a song loads '
         '(mornye: $mornye)', (tester) async {
       final player = _Player();
       await pumpLibrary(
@@ -395,23 +395,22 @@ void main() {
           artist: 'Artist',
         ),
         loading: true,
-        tapPlays: false,
       );
       final l10n = AppLocalizations.of(tester.element(find.byType(QueueTab)));
-      final button = find.byWidgetPredicate(
-        (widget) =>
-            widget is AppIconButton &&
-            widget.tooltip == l10n.a11yPlayTrackByArtist('Alpha', 'Artist'),
+      expect(
+        findByTooltip(l10n.a11yPlayTrackByArtist('Alpha', 'Artist')),
+        findsNothing,
       );
-      expect(tester.widget<AppIconButton>(button).onPressed, isNull);
+      expect(find.text('Alpha'), findsOneWidget);
       expect(player.toggles, isEmpty);
       expect(tester.takeException(), isNull);
     });
 
     // By default a click plays as the Play button does, and the button
     // opens the details instead.
-    testWidgets('a click plays the full queue; the info button opens the '
-        'details (mornye: $mornye)', (tester) async {
+    testWidgets('a click plays the full queue (mornye: $mornye)', (
+      tester,
+    ) async {
       final playback = _Playback();
       await pumpLibrary(
         tester,
@@ -424,7 +423,9 @@ void main() {
         findByTooltip(l10n.a11yPlayTrackByArtist('Alpha', 'Artist')),
         findsNothing,
       );
-      expect(findByTooltip('Show details'), findsNWidgets(2));
+      // The details of a desktop row live in its right-click menu, not in a
+      // button of their own.
+      expect(findByTooltip(l10n.desktopMenuShowDetails), findsNothing);
 
       await tester.tap(find.text('Alpha'));
       await _settle(tester);
@@ -436,14 +437,6 @@ void main() {
       expect(playback._startIndex, 1);
       expect(find.byType(TrackMetadataScreen), findsNothing);
       expect(find.byType(LibraryTrackSelectionBar), findsNothing);
-
-      // Material extracts the embedded cover before the details open, which
-      // this host test cannot do, so only Mornye follows the route.
-      if (!mornye) return;
-      await tester.tap(findByTooltip('Show details').first);
-      await _settleDetails(tester);
-      expect(find.byType(TrackMetadataScreen), findsOneWidget);
-      expect(playback.started, ['/music/Alpha.flac']);
     });
 
     testWidgets('with the details setting a click opens the details '
@@ -454,9 +447,8 @@ void main() {
         desktop: true,
         mornye: mornye,
         playback: playback,
-        tapPlays: false,
+        clickOpensDetails: true,
       );
-      expect(findByTooltip('Show details'), findsNothing);
       await tester.tap(find.text('Alpha'));
       await _settleDetails(tester);
       // See above: Material stops at the cover extraction.
@@ -465,7 +457,7 @@ void main() {
     });
 
     for (final playing in [false, true]) {
-      testWidgets('a click on the current song toggles playback in place '
+      testWidgets('a click on the current song plays the queue again '
           '(mornye: $mornye, playing: $playing)', (tester) async {
         final playback = _Playback();
         final player = _Player();
@@ -484,14 +476,15 @@ void main() {
         );
         await tester.tap(find.text('Alpha'));
         await _settle(tester);
-        expect(player.toggles, [playing]);
-        expect(playback.started, isEmpty);
+        // The table plays the row; it does not toggle the current song.
+        expect(player.toggles, isEmpty);
+        expect(playback.started, ['/music/Alpha.flac']);
         expect(find.byType(TrackMetadataScreen), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
 
-    testWidgets('a click on the current song does nothing while it loads '
+    testWidgets('a click on the current song plays the queue while it loads '
         '(mornye: $mornye)', (tester) async {
       final playback = _Playback();
       final player = _Player();
@@ -510,8 +503,10 @@ void main() {
       );
       await tester.tap(find.text('Alpha'));
       await _settle(tester);
+      // The table has no loading guard of its own: the click starts the
+      // queue and the player bar shows the load.
       expect(player.toggles, isEmpty);
-      expect(playback.started, isEmpty);
+      expect(playback.started, ['/music/Alpha.flac']);
       expect(find.byType(TrackMetadataScreen), findsNothing);
     });
 
