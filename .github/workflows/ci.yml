@@ -145,10 +145,10 @@ jobs:
 
       - name: Install media test tools
         run: |
-          bash scripts/ci_apt_install.sh ffmpeg
+          bash scripts/ci_apt_install.sh ffmpeg libmpv-dev
           ffmpeg -version
           ffprobe -version
-
+          ldconfig -p | grep libmpv
       - name: Run tests
         run: flutter test
 
