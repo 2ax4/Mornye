@@ -273,5 +273,8 @@ void main() {
         }
       }
     },
+    // The fork reads the downloads through the shadow join, which needs more
+    // time for a thousand albums than the default budget allows.
+    timeout: const Timeout(Duration(minutes: 5)),
   );
 }
