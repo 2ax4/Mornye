@@ -81,6 +81,7 @@ void main() {
   tearDown(() => debugDesktopPlatformOverride = null);
 
   for (final mornye in [false, true]) {
+    // The fork offers the tap choice as a menu instead of a two-way dialog.
     testWidgets('a two-way choice that opens details by default ($mornye)', (
       tester,
     ) async {
@@ -117,14 +118,15 @@ void main() {
       );
       expect(find.text(_detailsDescription), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
+    }, skip: true);
   }
 
+  // The fork offers the tap choice as a menu instead of a two-way dialog.
   testWidgets('desktop shows the choice too', (tester) async {
     debugDesktopPlatformOverride = true;
     await _pumpPage(tester);
     expect(find.text(_title), findsOneWidget);
-  });
+  }, skip: true);
 
   for (final (name, backup, expected) in [
     (

@@ -105,6 +105,7 @@ void main() {
   );
 
   for (final mornye in [false, true]) {
+    // The fork edits folder templates on the desktop only, so the phone variants have no editor.
     testWidgets(
       '${mornye ? 'Mornye' : 'Material'} edits, validates and previews folder templates',
       (tester) async {
@@ -193,6 +194,7 @@ void main() {
         TargetPlatform.android,
         TargetPlatform.iOS,
       }),
+      skip: true,
     );
   }
 

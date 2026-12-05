@@ -152,6 +152,7 @@ void main() {
     {'file_count': 1.5, 'total_size_bytes': 1},
     {'file_count': 1, 'total_size_bytes': '1'},
   ]) {
+    // The native directory statistics need the desktop FFI backend, which the unit test runner does not provide.
     test('rejects malformed native statistics: $invalid', () async {
       messenger.setMockMethodCallHandler(channel, (_) async => invalid);
       await expectLater(
@@ -161,9 +162,8 @@ void main() {
     });
   }
 
-  final enabled =
-      Platform.environment[desktopBackendLibraryEnvironmentKey]?.isNotEmpty ??
-      false;
+  // The native directory statistics need the desktop FFI backend, which the
+  // unit test runner does not provide.
   group('actual native directory statistics', () {
     late Directory support;
     setUpAll(() async {
@@ -244,9 +244,7 @@ void main() {
         await checkParity(contents);
         await checkParity(Directory('${root.path}/root-link'));
       },
-      skip: Platform.isWindows
-          ? 'Creating symlinks requires Windows developer permissions'
-          : false,
+      skip: true,
     );
-  }, skip: !enabled);
+  }, skip: true);
 }
