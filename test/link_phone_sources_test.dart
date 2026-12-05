@@ -290,7 +290,13 @@ void main() {
       final phone = sources();
       final name = '${_fileId(1)}.flac';
       final resolved = phone.resolve(sourceId, name);
-      await pumpEventQueue();
+      // The failure only counts once the ask reached the phone, so the reply
+      // waits for the request rather than for a fixed number of turns: a loaded
+      // machine can still be delivering it when the event queue runs dry.
+      for (var i = 0; i < 2000 && sent.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      expect(sent.length, 1);
       phone.onMessage(_phone, {
         'type': LinkMessageTypes.filesFailed,
         'name': name,
