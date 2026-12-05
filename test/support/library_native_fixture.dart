@@ -34,6 +34,19 @@ Future<void> createNativeLibraryFixture(
   await db.execute('PRAGMA recursive_triggers = ON');
   await db.execute('ATTACH DATABASE ? AS history_db', [historyPath]);
   await db.execute(
+    'CREATE TABLE history_db.history('
+    'id TEXT PRIMARY KEY,track_name TEXT,artist_name TEXT,album_name TEXT,'
+    'album_artist TEXT,album_key TEXT,cover_url TEXT,file_path TEXT,'
+    'origin_file_path TEXT,storage_mode TEXT,download_tree_uri TEXT,'
+    'saf_relative_dir TEXT,saf_file_name TEXT,saf_repaired INTEGER,'
+    'service TEXT,downloaded_at TEXT,track_number INTEGER,total_tracks INTEGER,'
+    'disc_number INTEGER,total_discs INTEGER,duration INTEGER,'
+    'release_date TEXT,quality TEXT,bit_depth INTEGER,sample_rate INTEGER,'
+    'bitrate INTEGER,format TEXT,genre TEXT,composer TEXT,label TEXT,'
+    'copyright TEXT,explicit INTEGER DEFAULT 0,has_lyrics INTEGER DEFAULT 0,'
+    'has_replaygain INTEGER DEFAULT 0)',
+  );
+  await db.execute(
     'CREATE TABLE history_db.history_path_keys('
     'item_id TEXT NOT NULL,path_key TEXT NOT NULL,PRIMARY KEY(item_id,path_key))',
   );
